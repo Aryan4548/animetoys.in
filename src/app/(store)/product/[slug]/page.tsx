@@ -95,7 +95,7 @@ export default async function ProductPage({ params }: Props) {
   const breadcrumbItems = [
     { name: "Home", url: siteUrl },
     { name: "Shop", url: `${siteUrl}/shop` },
-    ...(product.category?.name ? [{ name: product.category.name, url: `${siteUrl}/shop?category=${product.category._id}` }] : []),
+    ...(product.category?.name ? [{ name: product.category.name, url: `${siteUrl}/shop/${product.category.slug}` }] : []),
     { name: product.name, url: `${siteUrl}/product/${product.slug}` },
   ];
   const breadcrumbSchema = {
@@ -121,7 +121,7 @@ export default async function ProductPage({ params }: Props) {
         {product.category?.name && (
           <>
             {" "}
-            / <Link href={`/shop?category=${product.category._id}`}>{product.category.name}</Link>
+            / <Link href={`/shop/${product.category.slug}`}>{product.category.name}</Link>
           </>
         )}{" "}
         / {product.name}

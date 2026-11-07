@@ -74,7 +74,7 @@ export default async function HomePage() {
           <div className="container">
             <div className={styles.categoryRow}>
               {categories.map((c) => (
-                <Link key={c._id} href={`/shop?category=${c._id}`} className={styles.categoryTile}>
+                <Link key={c._id} href={`/shop/${c.slug}`} className={styles.categoryTile}>
                   <div className={styles.categoryCircle}>
                     <Image
                       src={c.image || "/placeholder-product.svg"}

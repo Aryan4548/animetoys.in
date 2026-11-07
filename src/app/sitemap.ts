@@ -13,7 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const [products, categories, posts] = await Promise.all([
     Product.find({ status: "published" }).select("slug updatedAt").lean(),
-    Category.find({ isActive: true }).select("_id updatedAt").lean(),
+    Category.find({ isActive: true }).select("_id slug updatedAt").lean(),
     BlogPost.find({ status: "published" }).select("slug updatedAt").lean(),
   ]);
 
@@ -43,7 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   const categoryRoutes: MetadataRoute.Sitemap = categories.map((c) => ({
-    url: `${siteUrl}/shop?category=${c._id}`,
+    url: `${siteUrl}/shop/${c.slug}`,
     lastModified: c.updatedAt,
     changeFrequency: "weekly",
     priority: 0.5,

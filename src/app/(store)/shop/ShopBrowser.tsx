@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import styles from "./page.module.css";
 import { ProductGrid } from "@/components/product/ProductCard";
 import type { ProductListItem, CategoryItem, BrandItem } from "@/types";
@@ -11,6 +11,12 @@ interface Props {
   initialCategories: CategoryItem[];
   initialBrands: BrandItem[];
   initialPagination: { page: number; pages: number; total: number };
+  // Set only when rendered from /shop/[categorySlug] — that route has
+  // already resolved the category server-side, so there's no `category`
+  // search param to read here; this is how the sidebar knows which
+  // category is active and what to switch away from when the visitor
+  // picks a different one (see goToCategory below).
+  lockedCategory?: { id: string; slug: string };
 }
 
 export default function ShopBrowser({
@@ -18,8 +24,10 @@ export default function ShopBrowser({
   initialCategories,
   initialBrands,
   initialPagination,
+  lockedCategory,
 }: Props) {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
 
   // Seeded from the server-rendered page (see shop/page.tsx) so the first
@@ -37,7 +45,7 @@ export default function ShopBrowser({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const isFirstProductsRun = useRef(true);
 
-  const category = searchParams.get("category") || "";
+  const category = lockedCategory?.id || searchParams.get("category") || "";
   const brand = searchParams.get("brand") || "";
   const sort = searchParams.get("sort") || "newest";
   const newArrival = searchParams.get("newArrival") === "true";
@@ -82,14 +90,28 @@ export default function ShopBrowser({
     if (value === null || value === "") params.delete(key);
     else params.set(key, value);
     params.delete("page");
-    router.push(`/shop?${params.toString()}`);
+    const qs = params.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname);
   }
 
   function goToPage(p: number) {
     const params = new URLSearchParams(searchParams.toString());
     params.set("page", String(p));
-    router.push(`/shop?${params.toString()}`);
+    router.push(`${pathname}?${params.toString()}`);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // Category is the one filter that's a route segment (/shop/<slug>)
+  // rather than a query param, so switching it navigates to a different
+  // page entirely instead of just patching the current URL's query string
+  // like updateParam does for everything else.
+  function goToCategory(slug: string | null) {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("category");
+    params.delete("page");
+    const base = slug ? `/shop/${slug}` : "/shop";
+    const qs = params.toString();
+    router.push(qs ? `${base}?${qs}` : base);
   }
 
   const pageButtons = useMemo(() => {
@@ -105,7 +127,7 @@ export default function ShopBrowser({
           <div className={styles.filterGroup}>
             <h4>Category</h4>
             <label className={`${styles.filterOption} ${!category ? styles.active : ""}`}>
-              <input type="radio" name="category" checked={!category} onChange={() => updateParam("category", null)} />
+              <input type="radio" name="category" checked={!category} onChange={() => goToCategory(null)} />
               All
             </label>
             {categories.map((c) => (
@@ -114,7 +136,7 @@ export default function ShopBrowser({
                   type="radio"
                   name="category"
                   checked={category === c._id}
-                  onChange={() => updateParam("category", c._id)}
+                  onChange={() => goToCategory(c.slug)}
                 />
                 {c.name}
               </label>
