@@ -1,5 +1,43 @@
 import mongoose from "mongoose";
 
+// Next.js builds each API route handler into its own standalone bundle in
+// production. Mongoose's model registry (`mongoose.model("X", schema)`) is
+// only populated by modules that actually get *imported for their runtime
+// side effects* somewhere in that bundle's dependency graph — a type-only
+// import (`import type { ... } from "@/models/User"`) is erased at compile
+// time and registers nothing. So a route that imports, say, only the Order
+// model but calls `.populate("user", ...)` works fine in dev (where every
+// route shares one long-lived module cache and something else has already
+// registered "User") but throws `MissingSchemaError: Schema hasn't been
+// registered for model "User"` in production, the moment it's the first
+// request to ever touch that specific route's bundle.
+//
+// Importing every model here — for side effects, not types — fixes this
+// for good: every route already calls `connectDB()` before touching the
+// database, so by the time any `.populate(...)` runs, the whole registry
+// is guaranteed to be populated, regardless of which models that specific
+// route happens to import directly.
+import "@/models/Banner";
+import "@/models/BlockedIp";
+import "@/models/BlogPost";
+import "@/models/Brand";
+import "@/models/Cart";
+import "@/models/Category";
+import "@/models/ContactMessage";
+import "@/models/Coupon";
+import "@/models/HomepageSection";
+import "@/models/InventoryTransaction";
+import "@/models/NewsletterSubscriber";
+import "@/models/Order";
+import "@/models/Preorder";
+import "@/models/Product";
+import "@/models/Review";
+import "@/models/User";
+import "@/models/VisitorSession";
+import "@/models/WholesaleApplication";
+import "@/models/WholesalePrice";
+import "@/models/Wishlist";
+
 // Read lazily (inside connectDB, not at module scope) so that simply
 // *importing* this file — which happens for every API route during
 // `next build`'s page-data-collection step — never fails just because

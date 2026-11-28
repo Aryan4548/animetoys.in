@@ -1,8 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { formatDate, formatINR } from "@/lib/format";
+
+interface AdminOrderItem {
+  name: string;
+  image?: string;
+  quantity: number;
+}
 
 interface AdminOrder {
   _id: string;
@@ -12,6 +19,7 @@ interface AdminOrder {
   paymentMethod: string;
   createdAt: string;
   user?: { name: string; email: string };
+  items: AdminOrderItem[];
 }
 
 const STATUSES = [
@@ -80,6 +88,7 @@ export default function AdminOrdersPage() {
             <thead>
               <tr>
                 <th>Order #</th>
+                <th>Product</th>
                 <th>Customer</th>
                 <th>Payment</th>
                 <th>Total</th>
@@ -88,25 +97,44 @@ export default function AdminOrdersPage() {
               </tr>
             </thead>
             <tbody>
-              {orders.map((o) => (
-                <tr key={o._id}>
-                  <td>
-                    <Link href={`/admin/orders/${o._id}`} style={{ fontWeight: 700 }}>
-                      {o.orderNumber}
-                    </Link>
-                  </td>
-                  <td>{o.user ? `${o.user.name} (${o.user.email})` : "—"}</td>
-                  <td>{o.paymentMethod}</td>
-                  <td>{formatINR(o.total)}</td>
-                  <td>
-                    <span className="badge badge-instock">{o.status}</span>
-                  </td>
-                  <td>{formatDate(o.createdAt)}</td>
-                </tr>
-              ))}
+              {orders.map((o) => {
+                const firstItem = o.items?.[0];
+                const extraCount = (o.items?.length || 0) - 1;
+                return (
+                  <tr key={o._id}>
+                    <td>
+                      <Link href={`/admin/orders/${o._id}`} style={{ fontWeight: 700 }}>
+                        {o.orderNumber}
+                      </Link>
+                    </td>
+                    <td>
+                      {firstItem ? (
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <div style={{ width: 36, height: 36, borderRadius: 6, overflow: "hidden", background: "#f1f0ec", position: "relative", flexShrink: 0 }}>
+                            <Image src={firstItem.image || "/placeholder-product.svg"} alt="" fill style={{ objectFit: "cover" }} unoptimized />
+                          </div>
+                          <span style={{ fontSize: 13 }}>
+                            {firstItem.name}
+                            {extraCount > 0 && <span style={{ color: "var(--color-ink-soft)" }}> +{extraCount} more</span>}
+                          </span>
+                        </div>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td>{o.user ? `${o.user.name} (${o.user.email})` : "—"}</td>
+                    <td>{o.paymentMethod}</td>
+                    <td>{formatINR(o.total)}</td>
+                    <td>
+                      <span className="badge badge-instock">{o.status}</span>
+                    </td>
+                    <td>{formatDate(o.createdAt)}</td>
+                  </tr>
+                );
+              })}
               {orders.length === 0 && (
                 <tr>
-                  <td colSpan={6} style={{ textAlign: "center", padding: 30, color: "var(--color-ink-soft)" }}>
+                  <td colSpan={7} style={{ textAlign: "center", padding: 30, color: "var(--color-ink-soft)" }}>
                     No orders found.
                   </td>
                 </tr>
