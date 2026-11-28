@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { formatDate, formatINR } from "@/lib/format";
 
 const STATUSES = [
@@ -45,8 +45,14 @@ interface OrderDetail {
   statusHistory: Array<{ status: string; note?: string; changedAt: string }>;
 }
 
-export default function AdminOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+export default function AdminOrderDetailPage({ params }: { params: { id: string } }) {
+  // Next.js 14.2.x passes a Client Component page's `params` as a plain
+  // object, not a Promise — unlike Server Components and Route Handlers,
+  // where `await params` happens to work either way because `await` on a
+  // non-Promise value just resolves to that same value. React's `use()`
+  // hook has no such tolerance: passed a plain object it isn't a thenable
+  // or a Context, so it throws, and that throw was this page's crash.
+  const { id } = params;
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [status, setStatus] = useState("");
   const [tracking, setTracking] = useState("");

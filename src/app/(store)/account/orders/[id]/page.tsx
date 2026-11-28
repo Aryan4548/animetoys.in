@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { formatDate, formatINR } from "@/lib/format";
 
@@ -33,8 +33,12 @@ interface OrderDetail {
 
 const CANCELLABLE = ["PENDING", "CONFIRMED", "PROCESSING"];
 
-export default function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+export default function OrderDetailPage({ params }: { params: { id: string } }) {
+  // See the matching admin order-detail page for why this isn't `use(params)`:
+  // Next.js 14.2.x gives a Client Component page's `params` as a plain object,
+  // not a Promise, and React's `use()` throws on anything that isn't a
+  // thenable or a Context — which was crashing this page on every visit.
+  const { id } = params;
   const searchParams = useSearchParams();
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [loading, setLoading] = useState(true);
