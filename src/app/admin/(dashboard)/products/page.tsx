@@ -19,16 +19,32 @@ interface AdminProduct {
   brand?: { name: string } | null;
 }
 
+interface AdminCategory {
+  _id: string;
+  name: string;
+}
+
+const SORTS = [
+  { value: "newest", label: "Newest first" },
+  { value: "name_asc", label: "Name: A-Z" },
+  { value: "price_asc", label: "Price: Low to High" },
+  { value: "price_desc", label: "Price: High to Low" },
+];
+
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<AdminProduct[]>([]);
+  const [categories, setCategories] = useState<AdminCategory[]>([]);
   const [status, setStatus] = useState("");
+  const [category, setCategory] = useState("");
+  const [sort, setSort] = useState("newest");
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);
 
   async function load() {
     setLoading(true);
-    const params = new URLSearchParams({ admin: "true", limit: "50" });
+    const params = new URLSearchParams({ admin: "true", limit: "50", sort });
     if (status) params.set("status", status);
+    if (category) params.set("category", category);
     if (q) params.set("q", q);
     const res = await fetch(`/api/products?${params.toString()}`);
     const data = await res.json();
@@ -36,10 +52,21 @@ export default function AdminProductsPage() {
     setLoading(false);
   }
 
+  // The category list is the same regardless of the active filters, so it's
+  // only fetched once on mount — unlike `load()`, which re-runs whenever a
+  // filter changes. `admin=true` includes categories an admin has since
+  // deactivated on the storefront, so a filter for one still works even
+  // after it's no longer customer-facing.
+  useEffect(() => {
+    fetch("/api/categories?admin=true")
+      .then((r) => r.json())
+      .then((data) => setCategories(data.categories || []));
+  }, []);
+
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status]);
+  }, [status, category, sort]);
 
   async function handleAction(action: "publish" | "unpublish" | "archive" | "delete" | "duplicate", product: AdminProduct) {
     if (action === "delete") {
@@ -80,6 +107,21 @@ export default function AdminProductsPage() {
           <option value="draft">Draft</option>
           <option value="published">Published</option>
           <option value="archived">Archived</option>
+        </select>
+        <select value={category} onChange={(e) => setCategory(e.target.value)} style={{ padding: "9px 12px", borderRadius: 8, border: "1.5px solid var(--color-border)" }}>
+          <option value="">All categories</option>
+          {categories.map((c) => (
+            <option key={c._id} value={c._id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <select value={sort} onChange={(e) => setSort(e.target.value)} style={{ padding: "9px 12px", borderRadius: 8, border: "1.5px solid var(--color-border)" }}>
+          {SORTS.map((s) => (
+            <option key={s.value} value={s.value}>
+              {s.label}
+            </option>
+          ))}
         </select>
       </div>
 
