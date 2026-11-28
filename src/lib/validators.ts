@@ -118,6 +118,16 @@ export const inventoryAdjustSchema = z.object({
   note: z.string().max(500).optional(),
 });
 
+// One line item as the admin's "edit items" UI sends it: which product, how
+// many, and what to charge for it. Everything else about the line (name,
+// sku, image, whether it's a preorder) is re-derived server-side from the
+// live Product document rather than trusted from the client.
+export const orderItemUpdateSchema = z.object({
+  product: z.string().min(1),
+  quantity: z.coerce.number().int().min(1).max(999),
+  price: z.coerce.number().min(0),
+});
+
 export const orderStatusUpdateSchema = z.object({
   status: z.enum([
     "PENDING",
@@ -135,4 +145,8 @@ export const orderStatusUpdateSchema = z.object({
   trackingNumber: z.string().max(80).optional(),
   courier: z.string().max(80).optional(),
   note: z.string().max(500).optional(),
+  // The complete new item list for the order (not a delta) — present only
+  // when the admin used "Edit Items". Omitted entirely for a plain
+  // status/tracking update, which is why this has to stay optional here.
+  items: z.array(orderItemUpdateSchema).min(1).optional(),
 });
