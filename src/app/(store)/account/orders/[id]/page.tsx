@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { formatDate, formatINR } from "@/lib/format";
@@ -84,9 +85,14 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
       <div className="card" style={{ padding: 18, marginBottom: 16 }}>
         <h2 style={{ fontSize: 14, marginBottom: 12 }}>Items</h2>
         {order.items.map((item, i) => (
-          <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--color-border)", fontSize: 13 }}>
-            <span>
-              {item.name} × {item.quantity} {item.isPreorder && <span className="badge badge-preorder">Preorder</span>}
+          <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid var(--color-border)", fontSize: 13 }}>
+            <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ width: 40, height: 40, borderRadius: 6, overflow: "hidden", background: "#f1f0ec", position: "relative", flexShrink: 0 }}>
+                <Image src={item.image || "/placeholder-product.svg"} alt="" fill style={{ objectFit: "cover" }} unoptimized />
+              </div>
+              <span>
+                {item.name} × {item.quantity} {item.isPreorder && <span className="badge badge-preorder">Preorder</span>}
+              </span>
             </span>
             <span>{formatINR(item.price * item.quantity)}</span>
           </div>
